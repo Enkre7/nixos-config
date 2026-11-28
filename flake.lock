@@ -938,11 +938,11 @@
     "secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1795732251,
-        "narHash": "sha256-0g8QDV852jpTVjxjGJZlHZNweMZ7ByOHwEdEldGw/3w=",
+        "lastModified": 1795889744,
+        "narHash": "sha256-+SL+I/CFbw+WYfEs1L0OWRbFzRf4b5jMIOgn5vHNFeY=",
         "ref": "refs/heads/main",
-        "rev": "3535fcda75f06a70a779103d40a2a9f34a3bcc2c",
-        "revCount": 8,
+        "rev": "3c361cc5f3c6be448372decd8846810d27cab0b9",
+        "revCount": 9,
         "type": "git",
         "url": "https://github.com/Enkre7/nixos-secrets"
       },
