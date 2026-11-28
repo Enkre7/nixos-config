@@ -42,7 +42,7 @@
     ../../configModules/stylix.nix
     ../../configModules/file-manager.nix
   # Applications & services
-    #../../configModules/chromium.nix
+    ../../configModules/chromium.nix
     ../../configModules/games.nix
     #../../configModules/adb.nix
     #../../configModules/lamp.nix

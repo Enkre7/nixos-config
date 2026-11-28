@@ -46,7 +46,7 @@
     ../../homeModules/luciole.nix
     #../../homeModules/floorp.nix
     ../../homeModules/firefox.nix
-    ../../homeModules/chromium.nix
+    #../../homeModules/chromium.nix
     #../../homeModules/libreoffice.nix
     ../../homeModules/onlyoffice.nix
     ../../homeModules/minecraft.nix
