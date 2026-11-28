@@ -17,6 +17,7 @@
   # Networking
     ../../configModules/networking.nix
     ../../configModules/tailscale.nix
+    ../../configModules/logs.nix
     ../../configModules/mullvad-vpn.nix
   # Hardware management
     ../../configModules/battery.nix
