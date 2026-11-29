@@ -71,6 +71,10 @@
   # Local AI (~/ia-locale): GPU access from rootless Docker containers through CDI
   # (docker run --device nvidia.com/gpu=all)
   hardware.nvidia-container-toolkit.enable = true;
+  # Strata mlocks its expert tables in RAM (and stops itself before starving the system);
+  # the 8 MiB default left them unlocked. Raise the hard limit of the user manager, then of rootless dockerd.
+  systemd.services."user@".serviceConfig.LimitMEMLOCK = "infinity";
+  systemd.user.services.docker.serviceConfig.LimitMEMLOCK = "infinity";
 
   # Remote access (from promethium or the phone)
   # - power-on: Wake-on-LAN magic packet on the 10 GbE card (BIOS: ErP off, "Resume by PCI-E device" on)
