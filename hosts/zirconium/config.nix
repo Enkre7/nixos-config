@@ -87,7 +87,19 @@
   };
   environment.systemPackages = [ pkgs.tmux ];
   users.users.${config.user}.linger = true;
-  systemd.user.services.claude-remote = {
+  systemd.user.services.claude-remote = let
+    # The user manager cannot wait for the system's network-online.target: claude started before
+    # enp4s0 had an address and Remote Control failed ("Session creation failed"). Wait for the API first.
+    claudeRemoteSession = pkgs.writeShellScript "claude-remote-session" ''
+      export PATH=$HOME/.nix-profile/bin:/etc/profiles/per-user/$USER/bin:/run/wrappers/bin:/run/current-system/sw/bin:$PATH
+      for _ in $(seq 120); do
+        ${pkgs.curl}/bin/curl -so /dev/null -m 5 https://api.anthropic.com && break
+        sleep 5
+      done
+      claude --remote-control zirconium
+      exec zsh -l
+    '';
+  in {
     description = "Claude Code with Remote Control (tmux session « claude »)";
     wantedBy = [ "default.target" ];
     wants = [ "network-online.target" ];
@@ -98,7 +110,7 @@
     serviceConfig = {
       Type = "simple";
       ExecStart = "${pkgs.tmux}/bin/tmux -D";
-      ExecStartPost = "${pkgs.bash}/bin/bash -c \"sleep 1; ${pkgs.tmux}/bin/tmux new-session -d -s claude -c %h/claude-distant \\\"/run/current-system/sw/bin/zsh -lc 'export PATH=%h/.nix-profile/bin:/etc/profiles/per-user/%u/bin:/run/wrappers/bin:/run/current-system/sw/bin:$PATH; claude --remote-control zirconium; exec zsh -l'\\\"\"";
+      ExecStartPost = "${pkgs.bash}/bin/bash -c \"sleep 1; ${pkgs.tmux}/bin/tmux new-session -d -s claude -c %h/claude-distant '/run/current-system/sw/bin/zsh -lc ${claudeRemoteSession}'\"";
       ExecStop = "${pkgs.tmux}/bin/tmux kill-server";
       Restart = "on-failure";
     };
