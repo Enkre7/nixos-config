@@ -80,6 +80,25 @@
   };
 
   home.packages = with pkgs; [
+    # IA locale (~/ia-locale, docker rootless) : ia start | stop | restart | status | logs
+    (writeShellScriptBin "ia" ''
+      compose() { docker compose -f "$HOME/ia-locale/compose.yaml" "$@"; }
+      case "''${1:-status}" in
+        start|on)
+          compose up -d && echo "IA démarrée : http://localhost:3000 (premier message un peu lent : chargement du modèle)" ;;
+        stop|off)
+          compose --profile manuel stop && echo "IA arrêtée (carte graphique et RAM libérées ; ne redémarre pas au boot)" ;;
+        restart)
+          compose --profile manuel stop && compose up -d && echo "IA redémarrée : http://localhost:3000" ;;
+        status)
+          compose --profile manuel ps --format 'table {{.Name}}\t{{.Status}}'
+          nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader 2>/dev/null | sed 's/^/GPU : /' ;;
+        logs)
+          compose logs -f --tail 50 "''${2:-llama-swap}" ;;
+        *)
+          echo "usage : ia [start|stop|restart|status|logs [service]]"; exit 1 ;;
+      esac
+    '')
     drawio
     prusa-slicer
     r2modman
