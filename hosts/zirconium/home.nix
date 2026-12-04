@@ -42,6 +42,7 @@
   # Applications
     ../../homeModules/vesktop.nix
     ../../homeModules/nextcloud-client.nix
+    ../../homeModules/claude-sync.nix
     ../../homeModules/obsidian.nix
     ../../homeModules/luciole.nix
     #../../homeModules/floorp.nix
