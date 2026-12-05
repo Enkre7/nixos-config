@@ -72,6 +72,11 @@
     monitor = lib.mkForce [
       { output = ""; mode = "preferred"; position = "auto"; scale = 1.67; }
     ];
+    # Razer Huntsman Elite : molette de volume désactivée (interface 2 du clavier = touches volume +/- seulement ;
+    # le bouton de la molette, les touches multimédia et le clavier sont sur les autres interfaces)
+    device = [
+      { name = "razer-razer-huntsman-elite-3"; enabled = false; }
+    ];
   }; 
  
   xsession.numlock.enable = true;

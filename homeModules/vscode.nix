@@ -79,6 +79,15 @@
       "explorer.confirmDragAndDrop" = false;
       "files.trimTrailingWhitespace" = true;
       "files.insertFinalNewline" = true;
+      # fichiers .txt : réglages de texte, pas de code (retour à la ligne, aucune retouche à l'enregistrement)
+      "[plaintext]" = {
+        "editor.wordWrap" = "on";
+        "editor.formatOnSave" = false;
+        "files.trimTrailingWhitespace" = false;
+        "files.insertFinalNewline" = false;
+        "editor.renderWhitespace" = "none";
+        "editor.minimap.enabled" = false;
+      };
       "files.exclude" = {
         "**/.git" = true;
         "**/.DS_Store" = true;

@@ -332,6 +332,9 @@ EOF
     </mxfile>
   '';
 
+  # fichier texte vide (Nouveau document → Fichier texte), ouvert par VSCodium (text/plain)
+  txtTemplate = pkgs.writeText "template.txt" "";
+
 in
 {
   home.activation.createTemplates = lib.hm.dag.entryAfter ["writeBoundary"] ''
@@ -341,6 +344,7 @@ in
     $DRY_RUN_CMD cp ${xlsxTemplate} ${templatesDir}/"Tableur.xlsx"
     $DRY_RUN_CMD cp ${pptxTemplate} ${templatesDir}/"Présentation.pptx"
     $DRY_RUN_CMD cp ${drawioTemplate} ${templatesDir}/"Diagramme.drawio"
+    $DRY_RUN_CMD cp ${txtTemplate} ${templatesDir}/"Fichier texte.txt"
     
     $DRY_RUN_CMD chmod 644 ${templatesDir}/*
   '';
