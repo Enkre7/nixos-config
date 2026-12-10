@@ -100,8 +100,10 @@
           nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader 2>/dev/null | sed 's/^/GPU : /' ;;
         logs)
           compose logs -f --tail 50 "''${2:-llama-swap}" ;;
+        modele)
+          shift; exec "$HOME/ia-locale/modeles/ia-modele" "$@" ;;
         *)
-          echo "usage : ia [start|stop|restart|status|logs [service]]"; exit 1 ;;
+          echo "usage : ia [start|stop|restart|status|logs [service]|modele ...]"; exit 1 ;;
       esac
     '')
     drawio
