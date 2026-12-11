@@ -68,6 +68,10 @@
   ];
   boot.initrd.kernelModules = [ "dm-snapshot" ];
 
+  # Faulty RAM: Memtest86+ errors (data bit 48) between 0x1d93c20b0 and 0x1da9175b0.
+  # Keep Linux off the surrounding 256 MiB (0x1d0000000-0x1dfffffff) until the DIMM is replaced.
+  boot.kernelParams = [ "memmap=256M$0x1d0000000" ];
+
   # Local AI (~/ia-locale): GPU access from rootless Docker containers through CDI
   # (docker run --device nvidia.com/gpu=all)
   hardware.nvidia-container-toolkit.enable = true;
