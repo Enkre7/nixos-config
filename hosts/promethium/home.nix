@@ -93,7 +93,6 @@
     drawio
     gnome-calculator
     portfolio
-    lmstudio
     plex-desktop
     #ffmpeg-full
     #picard
