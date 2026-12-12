@@ -6,7 +6,6 @@
     exfat
     python3
     claude-code
-    codex
   ];
   
   programs.zsh = {
