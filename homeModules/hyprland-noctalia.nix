@@ -70,7 +70,6 @@ let
   '';
 in
 {
-  imports = [ inputs.hyprland.homeManagerModules.default ];
 
   # Apps started by the startup script, block their own UWSM autostart entries
   xdg.configFile = lib.mapAttrs' (name: enable: lib.nameValuePair "autostart/${name}.desktop" (lib.mkIf enable {

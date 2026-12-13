@@ -94,7 +94,7 @@ with lib;
     tlp
     lm_sensors
     s-tui
-    nvtopPackages.full
+    nvtop
   ];
   
   services.system76-scheduler.settings.cfsProfiles.enable = true;
