@@ -16,8 +16,10 @@ let
     ''
       import base64
       import json
+      import os
       import re
       import sys
+      import xml.etree.ElementTree as ET
       import plyvel
 
       base, zoom, conf, echelle = sys.argv[1:5]
@@ -47,7 +49,29 @@ let
                   texte = texte.replace(tete, tete + ligne + "\n", 1)
               with open(conf, "w") as f:
                   f.write(texte)
-              print("ONLYOFFICE : échelle de l'interface réglée")
+              print("ONLYOFFICE : échelle de l'interface réglée (appdata)")
+
+          # L'échelle réellement appliquée au démarrage : force-scale dans
+          # settings.xml, ignorée si system-scale vaut 1 (choix « Auto »).
+          chemin = os.path.join(os.path.dirname(base), "..", "..",
+                                "settings.xml")
+          try:
+              racine = ET.parse(chemin).getroot()
+          except (OSError, ET.ParseError):
+              racine = ET.Element("Settings")
+          voulu = {"system-scale": "0",
+                   "force-scale": "%g" % (int(echelle) / 100)}
+          change = False
+          for nom, val in voulu.items():
+              noeud = racine.find(nom)
+              if noeud is None:
+                  noeud = ET.SubElement(racine, nom)
+              if noeud.text != val:
+                  noeud.text = val
+                  change = True
+          if change:
+              ET.ElementTree(racine).write(chemin, encoding="unicode")
+              print("ONLYOFFICE : échelle de l'interface réglée (settings)")
     '';
 in
 {
