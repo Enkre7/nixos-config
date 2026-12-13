@@ -69,6 +69,7 @@
 
   # Host specific settings
   obsidian.scale = "1.67";
+  onlyoffice.uiScaling = "175";
   wayland.windowManager.hyprland.settings = {
     monitor = lib.mkForce [
       { output = ""; mode = "preferred"; position = "auto"; scale = 1.67; }
