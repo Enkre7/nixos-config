@@ -5,7 +5,7 @@ let
 
   # Zoom par défaut du traitement de texte (Fichier > Paramètres avancés) :
   # -2 = ajuster à la largeur, -1 = ajuster à la page, sinon un pourcentage.
-  zoomTexte = "-2";
+  zoomTexte = "100";
 
   # - stockage local de l'éditeur (Chromium/CEF) = base LevelDB :
   #   clé « _file://\0\1<clé> », valeur « \1<texte> » ;
