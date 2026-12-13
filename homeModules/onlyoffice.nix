@@ -3,7 +3,7 @@
 let
   # Zoom par défaut du traitement de texte (Fichier > Paramètres avancés) :
   # -2 = ajuster à la largeur, -1 = ajuster à la page, sinon un pourcentage.
-  zoomTexte = "-2";
+  zoomTexte = "175";
 
   # Le stockage local de l'éditeur (Chromium/CEF) est une base LevelDB :
   # clé « _file://\0\1<clé> », valeur « \1<texte> ».
@@ -27,7 +27,7 @@ in
 
   # - barre de titre du système : la barre « maison » dessine un cadre avec marges
   #   tant que la fenêtre n'est pas maximisée, or Hyprland bloque la maximisation ;
-  # - zoom ajusté à la largeur à l'ouverture d'un document.
+  # - zoom par défaut à l'ouverture d'un document (zoomTexte).
   # Appliqué seulement si ONLYOFFICE est fermé (il verrouille sa base et réécrit sa conf).
   home.activation.onlyofficeReglages = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     if ${pkgs.procps}/bin/pgrep -u "$USER" -f '/DesktopEditors( |$)' >/dev/null; then
