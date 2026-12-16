@@ -87,9 +87,9 @@
   };
 
   home.packages = with pkgs; [
-    # IA locale (~/ia-locale, docker rootless) : ia start | stop | restart | status | logs
+    # IA locale (~/Projects/ia-locale, docker rootless) : ia start | stop | restart | status | logs
     (writeShellScriptBin "ia" ''
-      compose() { docker compose -f "$HOME/ia-locale/compose.yaml" "$@"; }
+      compose() { docker compose -f "$HOME/Projects/ia-locale/compose.yaml" "$@"; }
       case "''${1:-status}" in
         start|on)
           compose up -d && echo "IA démarrée : http://localhost:3000 (premier message un peu lent : chargement du modèle)" ;;
@@ -103,7 +103,7 @@
         logs)
           compose logs -f --tail 50 "''${2:-llama-swap}" ;;
         modele)
-          shift; exec "$HOME/ia-locale/modeles/ia-modele" "$@" ;;
+          shift; exec "$HOME/Projects/ia-locale/modeles/ia-modele" "$@" ;;
         *)
           echo "usage : ia [start|stop|restart|status|logs [service]|modele ...]"; exit 1 ;;
       esac
