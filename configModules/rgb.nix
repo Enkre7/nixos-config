@@ -6,9 +6,7 @@
     enable = true;
     devicesOffOnScreensaver = false;
   };
-  environment.systemPackages = with pkgs; [ openrazer-daemon i2c-tools liquidctl ];
-  # accès utilisateur au Kraken (écran LCD piloté depuis Home Assistant, homeModules/ha-pc.nix)
-  services.udev.packages = [ pkgs.liquidctl ];
+  environment.systemPackages = with pkgs; [ openrazer-daemon i2c-tools ];
   users.users.${config.user}.extraGroups = [ "openrazer" ];
 
   # RGB controller

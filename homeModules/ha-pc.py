@@ -1,4 +1,4 @@
-"""Pont MQTT Home Assistant <-> PC : LED RGB (OpenRGB), écran (veille DPMS Hyprland) et écran du Kraken (liquidctl).
+"""Pont MQTT Home Assistant <-> PC : LED RGB (OpenRGB), écran (veille DPMS Hyprland) et écran du Kraken (API CoolerControl).
 
 Les entités apparaissent seules dans Home Assistant (découverte MQTT) sous l'appareil « PC <hôte> » ; elles passent
 indisponibles quand le PC est éteint ou en veille (message de dernière volonté). Réglages par variables d'environnement
@@ -79,15 +79,62 @@ def screen_set(on):
                    capture_output=True, timeout=5, env=hypr_env())
 
 
-# --- Écran LCD du Kraken (liquidctl) ---
+# --- Écran LCD du Kraken (API de CoolerControl, qui pilote le Kraken : jeton d'accès créé dans son interface) ---
+CC = os.environ.get("COOLERCONTROL_URL", "http://127.0.0.1:11987")
+CC_TOKEN_FILE = os.path.expanduser(os.environ.get("COOLERCONTROL_TOKEN_FILE", "~/.config/coolercontrol/token"))
+KRAKEN = os.environ.get("KRAKEN_UID", "8ed002dbd21ab359b02a7e48d0f9ba2db1809d6f5698aeb3b30283d1cbfd841f")
+CPU = os.environ.get("KRAKEN_TEMP_UID", "1205d09aeafc8a21acccd3984d470b0077af137ccef4670d27f872edc872c094")
+LCD_DEFAULT = {"mode": "temp", "brightness": 50, "orientation": 90, "colors": [],
+               "temp_source": {"temp_name": "temp1", "device_uid": CPU}}
+
+
+def cc(method, path, body=None):
+    import urllib.request
+    with open(CC_TOKEN_FILE) as f:
+        token = f.read().strip()
+    req = urllib.request.Request(CC + path, method=method, data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        raw = r.read()
+        return json.loads(raw) if raw.strip() else None
+
+
+def lcd_current():
+    """Réglage LCD actuel (mode température, orientation...) pour ne changer que la luminosité."""
+    try:
+        data = cc("GET", f"/devices/{KRAKEN}/settings")
+        for ch in data.get("settings", data if isinstance(data, list) else []):
+            if ch.get("channel_name") == "lcd" and ch.get("lcd"):
+                return dict(ch["lcd"])
+    except Exception as e:  # noqa: BLE001 - schéma de l'API non garanti : on retombe sur la config NixOS
+        print("lecture CoolerControl :", e, flush=True)
+    return dict(LCD_DEFAULT)
+
+
 def kraken_ok():
-    return run(["liquidctl", "--match", "kraken", "initialize"], timeout=30)[0]
+    if not os.path.exists(CC_TOKEN_FILE):
+        return False
+    try:
+        cc("GET", f"/devices/{KRAKEN}/settings")
+        return True
+    except Exception as e:  # noqa: BLE001
+        print("CoolerControl injoignable :", e, flush=True)
+        return False
 
 
 def kraken_apply():
     s = state["kraken"]
-    pct = round(s["brightness"] * 100 / 255) if s["on"] else 0
-    return run(["liquidctl", "--match", "kraken", "set", "lcd", "screen", "brightness", str(pct)], timeout=30)[0]
+    lcd = lcd_current()
+    if lcd.get("brightness"):
+        state.setdefault("kraken_mode", {k: v for k, v in lcd.items() if k != "brightness"})
+    lcd = {**LCD_DEFAULT, **state.get("kraken_mode", {}), **{k: v for k, v in lcd.items() if k != "brightness"}}
+    lcd["brightness"] = round(s["brightness"] * 100 / 255) if s["on"] else 0
+    try:
+        cc("PUT", f"/devices/{KRAKEN}/settings/lcd/lcd", lcd)
+        return True
+    except Exception as e:  # noqa: BLE001
+        print("réglage LCD refusé :", e, flush=True)
+        return False
 
 
 def discovery(c, has_kraken):

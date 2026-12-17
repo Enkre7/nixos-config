@@ -1,7 +1,8 @@
 { pkgs, ... }:
 
 # Pont MQTT vers le Home Assistant de Quincieux (Mosquitto du Pi, compte HA « mqtt_<hôte> ») : lumière « LED RGB »
-# (OpenRGB), interrupteur « Écran » (veille DPMS Hyprland) et luminosité « Écran Kraken » (liquidctl), découverts
+# (OpenRGB), interrupteur « Écran » (veille DPMS Hyprland) et luminosité « Écran Kraken » (API CoolerControl,
+# jeton d'accès dans ~/.config/coolercontrol/token ; sans jeton, pas d'entité), découverts
 # automatiquement dans HA. Mot de passe hors du store : ~/.config/homeassistant/mqtt-<hôte> (600).
 let
   python = pkgs.python3.withPackages (p: [ p.paho-mqtt ]);
@@ -15,6 +16,8 @@ in
       ConditionPathExists = "%h/.config/homeassistant/mqtt-%H";
     };
     Service = {
+      # remplace le pont lancé à la main avant la première application de cette configuration
+      ExecStartPre = "-/run/current-system/sw/bin/systemctl --user stop ha-pc-provisoire.service";
       ExecStart = "${python}/bin/python3 ${./ha-pc.py}";
       Environment = [
         "PYTHONUNBUFFERED=1"
