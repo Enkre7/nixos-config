@@ -122,12 +122,18 @@ def kraken_ok():
         return False
 
 
+def kraken_sync():
+    """CoolerControl reste la référence (mode, image, luminosité) : l'état HA en est déduit au démarrage."""
+    b = lcd_current().get("brightness")
+    if isinstance(b, (int, float)):
+        state["kraken"]["on"] = b > 0
+        if b > 0:
+            state["kraken"]["brightness"] = max(1, round(b * 255 / 100))
+
+
 def kraken_apply():
     s = state["kraken"]
-    lcd = lcd_current()
-    if lcd.get("brightness"):
-        state.setdefault("kraken_mode", {k: v for k, v in lcd.items() if k != "brightness"})
-    lcd = {**LCD_DEFAULT, **state.get("kraken_mode", {}), **{k: v for k, v in lcd.items() if k != "brightness"}}
+    lcd = lcd_current()  # garde le mode (image, température...) et l'orientation choisis dans CoolerControl
     lcd["brightness"] = round(s["brightness"] * 100 / 255) if s["on"] else 0
     try:
         cc("PUT", f"/devices/{KRAKEN}/settings/lcd/lcd", lcd)
@@ -209,7 +215,7 @@ def main():
     rgb_apply()
     has_kraken = kraken_ok()
     if has_kraken:
-        kraken_apply()
+        kraken_sync()
 
     c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, f"ha-pc-{HOST}")
     with open(PASSWORD_FILE) as f:
