@@ -28,6 +28,7 @@
     ../../homeModules/ssh.nix
     ../../homeModules/kdeconnect.nix
     ../../homeModules/rustdesk.nix
+    ../../homeModules/ha-pc.nix
   # Development
     ../../homeModules/git.nix
     ../../homeModules/keyring.nix
