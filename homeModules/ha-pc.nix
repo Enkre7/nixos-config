@@ -1,8 +1,7 @@
 { pkgs, ... }:
 
-# Pont MQTT vers le Home Assistant de Quincieux (Mosquitto du Pi, compte HA « mqtt_<hôte> ») : interrupteur
-# « Affichage » (les trois d'un coup), lumière « LED RGB »
-# (OpenRGB), interrupteur « Écran » (veille DPMS Hyprland) et luminosité « Écran Kraken » (API CoolerControl,
+# Pont MQTT vers le Home Assistant de Quincieux (Mosquitto du Pi, compte HA « mqtt_<hôte> ») : lumières
+# « LED RGB » (OpenRGB), « Écran » (veille DPMS Hyprland) et luminosité « Écran Kraken » (API CoolerControl,
 # jeton d'accès dans ~/.config/coolercontrol/token ; sans jeton, pas d'entité), découverts
 # automatiquement dans HA. Mot de passe hors du store : ~/.config/homeassistant/mqtt-<hôte> (600).
 let

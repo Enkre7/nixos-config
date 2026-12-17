@@ -23,7 +23,6 @@ STATE_FILE = os.path.expanduser("~/.local/state/ha-pc.json")
 BASE = f"pc/{HOST}"
 DEVICE = {"identifiers": [f"pc-{HOST}"], "name": f"PC {HOST}", "manufacturer": "NixOS", "model": "ha-pc"}
 
-HAS_KRAKEN = False
 state = {"rgb": {"on": True, "color": [0, 255, 0], "brightness": 255}, "kraken": {"on": True, "brightness": 255}}
 lock = threading.Lock()
 
@@ -150,14 +149,14 @@ def discovery(c, has_kraken):
         ("light", "led_rgb"): {"name": "LED RGB", "icon": "mdi:led-strip-variant", "schema": "json",
                                "supported_color_modes": ["rgb"], "brightness": True,
                                "command_topic": f"{BASE}/rgb/set", "state_topic": f"{BASE}/rgb"},
-        ("switch", "tout"): {"name": "Affichage", "icon": "mdi:monitor-dashboard", "command_topic": f"{BASE}/tout/set",
-                             "state_topic": f"{BASE}/tout"},
-        ("switch", "ecran"): {"name": "Écran", "icon": "mdi:monitor", "command_topic": f"{BASE}/ecran/set",
-                              "state_topic": f"{BASE}/ecran"},
+        ("light", "ecran"): {"name": "Écran", "icon": "mdi:monitor", "schema": "json", "supported_color_modes": ["onoff"],
+                             "command_topic": f"{BASE}/ecran/set", "state_topic": f"{BASE}/ecran"},
         ("light", "kraken_lcd"): {"name": "Écran Kraken", "icon": "mdi:monitor-small", "schema": "json",
                                   "supported_color_modes": ["brightness"], "brightness": True,
                                   "command_topic": f"{BASE}/kraken/set", "state_topic": f"{BASE}/kraken"},
     }
+    for old in ("switch/{h}/ecran", "switch/{h}/tout"):  # anciennes entités (écran en interrupteur, bouton fusionné)
+        c.publish(f"homeassistant/{old.format(h=HOST)}/config", "", retain=True)
     for (comp, oid), cfg in ents.items():
         topic = f"homeassistant/{comp}/{HOST}/{oid}/config"
         if oid == "kraken_lcd" and not has_kraken:
@@ -166,12 +165,8 @@ def discovery(c, has_kraken):
         c.publish(topic, json.dumps({**cfg, **avail, "unique_id": f"{HOST}_{oid}"}), retain=True)
 
 
-def publish_all(c, screen=None):
-    """« PC affichage » : allumé si l'un des trois l'est."""
-    if screen is None:
-        screen = screen_on()
-    on = state["rgb"]["on"] or bool(screen) or (HAS_KRAKEN and state["kraken"]["on"])
-    c.publish(f"{BASE}/tout", "ON" if on else "OFF", retain=True)
+def publish_screen(c, on):
+    c.publish(f"{BASE}/ecran", json.dumps({"state": "ON" if on else "OFF", "color_mode": "onoff"}), retain=True)
 
 
 def publish_states(c):
@@ -188,28 +183,14 @@ def on_message(c, _u, msg):
     topic, payload = msg.topic, msg.payload.decode(errors="replace")
     with lock:
         if topic.endswith("/ecran/set"):
-            screen_set(payload.upper() == "ON")
+            try:
+                screen_set(json.loads(payload).get("state", "ON") == "ON")
+            except (ValueError, AttributeError):
+                screen_set(payload.upper() == "ON")
             time.sleep(1)
             on = screen_on()
             if on is not None:
-                c.publish(f"{BASE}/ecran", "ON" if on else "OFF", retain=True)
-            publish_all(c, on)
-            return
-        if topic.endswith("/tout/set"):  # un seul bouton : LED, Kraken puis écran (rallumés avec leurs réglages)
-            on = payload.upper() == "ON"
-            state["rgb"]["on"] = on
-            rgb_apply()
-            if HAS_KRAKEN:
-                state["kraken"]["on"] = on
-                kraken_apply()
-            save()
-            publish_states(c)
-            screen_set(on)
-            time.sleep(1)
-            scr = screen_on()
-            if scr is not None:
-                c.publish(f"{BASE}/ecran", "ON" if scr else "OFF", retain=True)
-            publish_all(c, scr)
+                publish_screen(c, on)
             return
         try:
             cmd = json.loads(payload)
@@ -227,7 +208,6 @@ def on_message(c, _u, msg):
         (rgb_apply if key == "rgb" else kraken_apply)()
         save()
         publish_states(c)
-        publish_all(c)
 
 
 def main():
@@ -242,8 +222,7 @@ def main():
         time.sleep(2)
     time.sleep(5)  # laisse openrgb-color appliquer la couleur de démarrage, puis réapplique l'état choisi dans HA
     rgb_apply()
-    global HAS_KRAKEN
-    has_kraken = HAS_KRAKEN = kraken_ok()
+    has_kraken = kraken_ok()
     if has_kraken:
         kraken_sync()
 
@@ -259,10 +238,9 @@ def main():
         discovery(c, has_kraken)
         # après une sortie de veille, openrgb-color remet la couleur par défaut : on réapplique l'état choisi
         threading.Timer(10, lambda: (lock.acquire(), rgb_apply(), lock.release())).start()
-        c.subscribe([(f"{BASE}/rgb/set", 1), (f"{BASE}/ecran/set", 1), (f"{BASE}/kraken/set", 1), (f"{BASE}/tout/set", 1)])
+        c.subscribe([(f"{BASE}/rgb/set", 1), (f"{BASE}/ecran/set", 1), (f"{BASE}/kraken/set", 1)])
         c.publish(f"{BASE}/dispo", "online", retain=True)
         publish_states(c)
-        publish_all(c)
 
     c.on_connect = on_connect
     c.on_message = on_message
@@ -272,8 +250,7 @@ def main():
     while True:  # l'écran peut changer d'état sans HA (veille automatique, clavier)
         on = screen_on()
         if on is not None and on != last and c.is_connected():
-            c.publish(f"{BASE}/ecran", "ON" if on else "OFF", retain=True)
-            publish_all(c, on)
+            publish_screen(c, on)
             last = on
         time.sleep(5)
 
