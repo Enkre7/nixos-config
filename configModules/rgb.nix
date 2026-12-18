@@ -39,6 +39,11 @@
         openrgb $client --list-devices 2>/dev/null | grep -q Razer && break
         sleep 1
       done
+      # ARGB headers of the MSI board (JRAINBOW1/2: power button, case strips) are 0 LEDs by default: never driven (18/12)
+      msi=$(openrgb $client --list-devices 2>/dev/null | sed -n 's/^\([0-9]*\): MSI .*/\1/p' | head -1)
+      if [ -n "$msi" ]; then
+        openrgb $client --device "$msi" --zone 2 --size 40 --zone 3 --size 40 || true
+      fi
       openrgb $client --mode static --color 00FF00 --brightness 100
     '';
   };
