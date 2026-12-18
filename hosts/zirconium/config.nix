@@ -118,6 +118,8 @@
     serviceConfig = {
       Type = "simple";
       ExecStart = "${pkgs.tmux}/bin/tmux -D";
+      # Without this folder tmux falls back to ~, whose trust prompt (never persisted for ~) blocks Remote Control.
+      ExecStartPre = "${pkgs.coreutils}/bin/mkdir -p %h/claude-distant";
       ExecStartPost = "${pkgs.bash}/bin/bash -c \"sleep 1; ${pkgs.tmux}/bin/tmux new-session -d -s claude -c %h/claude-distant '/run/current-system/sw/bin/zsh -lc ${claudeRemoteSession}'\"";
       ExecStop = "${pkgs.tmux}/bin/tmux kill-server";
       Restart = "on-failure";
