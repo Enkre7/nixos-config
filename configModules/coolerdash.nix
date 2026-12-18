@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 let
   coolerdash = pkgs.stdenv.mkDerivation (finalAttrs: {
@@ -88,6 +88,17 @@ in
       TimeoutStopSec = 3;
     };
   };
+
+  # The HA bridge (homeModules/ha-pc) stops CoolerDash to switch the Kraken screen off: it redraws every 2.5 s otherwise
+  security.polkit.extraConfig = ''
+    polkit.addRule(function (action, subject) {
+      if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "${config.user}" &&
+          action.lookup("unit") == "cc-plugin-coolerdash.service" &&
+          ["start", "stop", "restart"].indexOf(action.lookup("verb")) >= 0) {
+        return polkit.Result.YES;
+      }
+    });
+  '';
 
   # CoolerControl only restarts plugins it manages itself, so restart on config changes
   systemd.paths.cc-plugin-coolerdash-reload = {

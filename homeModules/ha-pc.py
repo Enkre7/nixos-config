@@ -1,4 +1,4 @@
-"""Pont MQTT Home Assistant <-> PC : LED RGB (OpenRGB), écran (veille DPMS Hyprland) et écran du Kraken (API CoolerControl).
+"""Pont MQTT Home Assistant <-> PC : LED RGB (OpenRGB), écran (veille DPMS Hyprland) et écran du Kraken (CoolerDash/CoolerControl).
 
 Les entités apparaissent seules dans Home Assistant (découverte MQTT) sous l'appareil « PC <hôte> » ; elles passent
 indisponibles quand le PC est éteint ou en veille (message de dernière volonté). Réglages par variables d'environnement
@@ -7,7 +7,6 @@ indisponibles quand le PC est éteint ou en veille (message de dernière volont�
 import glob
 import json
 import os
-import shutil
 import socket
 import subprocess
 import threading
@@ -24,7 +23,7 @@ STATE_FILE = os.path.expanduser("~/.local/state/ha-pc.json")
 BASE = f"pc/{HOST}"
 DEVICE = {"identifiers": [f"pc-{HOST}"], "name": f"PC {HOST}", "manufacturer": "NixOS", "model": "ha-pc"}
 
-state = {"rgb": {"on": True, "color": [0, 255, 0], "brightness": 255}, "kraken": {"on": True, "brightness": 255}}
+state = {"rgb": {"on": True, "color": [0, 255, 0], "brightness": 255}, "kraken": {"on": True}}
 lock = threading.Lock()
 
 
@@ -80,13 +79,15 @@ def screen_set(on):
                    capture_output=True, timeout=5, env=hypr_env())
 
 
-# --- Écran LCD du Kraken (API de CoolerControl, qui pilote le Kraken : jeton d'accès créé dans son interface) ---
+# --- Écran LCD du Kraken ---
+# CoolerDash (service système cc-plugin-coolerdash, configModules/coolerdash.nix) redessine l'écran toutes les 2,5 s
+# par l'API de CoolerControl : tout autre réglage est écrasé dans la foulée. Éteindre = arrêter CoolerDash puis
+# envoyer une image noire à luminosité 0 ; rallumer = relancer CoolerDash (sa luminosité vient de sa config).
+# Démarrer/arrêter ce service sans mot de passe : règle polkit dans configModules/coolerdash.nix.
 CC = os.environ.get("COOLERCONTROL_URL", "http://127.0.0.1:11987")
 CC_TOKEN_FILE = os.path.expanduser(os.environ.get("COOLERCONTROL_TOKEN_FILE", "~/.config/coolercontrol/token"))
 KRAKEN = os.environ.get("KRAKEN_UID", "8ed002dbd21ab359b02a7e48d0f9ba2db1809d6f5698aeb3b30283d1cbfd841f")
-CPU = os.environ.get("KRAKEN_TEMP_UID", "1205d09aeafc8a21acccd3984d470b0077af137ccef4670d27f872edc872c094")
-LCD_DEFAULT = {"mode": "temp", "brightness": 50, "orientation": 90, "colors": [],
-               "temp_source": {"temp_name": "temp1", "device_uid": CPU}}
+COOLERDASH = os.environ.get("COOLERDASH_UNIT", "cc-plugin-coolerdash.service")
 
 
 def cc(method, path, body=None):
@@ -100,18 +101,6 @@ def cc(method, path, body=None):
         return json.loads(raw) if raw.strip() else None
 
 
-def lcd_current():
-    """Réglage LCD actuel (mode température, orientation...) pour ne changer que la luminosité."""
-    try:
-        data = cc("GET", f"/devices/{KRAKEN}/settings")
-        for ch in data.get("settings", data if isinstance(data, list) else []):
-            if ch.get("channel_name") == "lcd" and ch.get("lcd"):
-                return dict(ch["lcd"])
-    except Exception as e:  # noqa: BLE001 - schéma de l'API non garanti : on retombe sur la config NixOS
-        print("lecture CoolerControl :", e, flush=True)
-    return dict(LCD_DEFAULT)
-
-
 def kraken_ok():
     if not os.path.exists(CC_TOKEN_FILE):
         return False
@@ -123,21 +112,10 @@ def kraken_ok():
         return False
 
 
-def kraken_sync():
-    """CoolerControl reste la référence (mode, image, luminosité) : l'état HA en est déduit au démarrage."""
-    b = lcd_current().get("brightness")
-    if isinstance(b, (int, float)):
-        state["kraken"]["on"] = b > 0
-        if b > 0:
-            state["kraken"]["brightness"] = max(1, round(b * 255 / 100))
-
-
 BLACK_PNG = os.path.expanduser("~/.local/state/ha-pc-noir.png")
-SAVED_IMG = os.path.expanduser("~/.local/state/ha-pc-kraken-image.png")
 
 
 def _black_png():
-    """Image noire 320x320 : luminosité 0 seule ne suffit pas, l'écran du Kraken se rallumait (18/12)."""
     if not os.path.exists(BLACK_PNG):
         import struct
         import zlib
@@ -152,7 +130,7 @@ def _black_png():
     return BLACK_PNG
 
 
-def cc_image(path, brightness, orientation):
+def cc_image(path, brightness, orientation=0):
     """Mode image avec un fichier (envoi multipart, comme l'interface de CoolerControl)."""
     import uuid
     import urllib.request
@@ -174,25 +152,13 @@ def cc_image(path, brightness, orientation):
 
 
 def kraken_apply():
-    s = state["kraken"]
     try:
-        if not s["on"]:
-            cur = lcd_current()
-            if cur.get("brightness"):  # mémorise l'affichage en cours (mode, image, orientation) avant le noir
-                state["kraken_saved"] = cur
-                img = cur.get("image_file_processed")
-                if cur.get("mode") == "image" and img and os.path.exists(img):
-                    shutil.copyfile(img, SAVED_IMG)
-            cc_image(_black_png(), 0, cur.get("orientation", 0))
-            return True
-        lcd = dict(state.get("kraken_saved") or lcd_current())
-        lcd["brightness"] = max(1, round(s["brightness"] * 100 / 255))
-        if lcd.get("mode") == "image" and os.path.exists(SAVED_IMG):
-            cc_image(SAVED_IMG, lcd["brightness"], lcd.get("orientation", 0))
-        else:
-            lcd.pop("image_file_processed", None) if lcd.get("mode") != "image" else None
-            cc("PUT", f"/devices/{KRAKEN}/settings/lcd/lcd", lcd)
-        return True
+        if state["kraken"]["on"]:
+            return run(["systemctl", "start", "--no-ask-password", COOLERDASH])[0]
+        ok = run(["systemctl", "stop", "--no-ask-password", COOLERDASH])[0]
+        time.sleep(1)  # CoolerDash peut afficher son image d'arrêt en partant : le noir passe après
+        cc_image(_black_png(), 0)
+        return ok
     except Exception as e:  # noqa: BLE001
         print("réglage LCD refusé :", e, flush=True)
         return False
@@ -207,7 +173,7 @@ def discovery(c, has_kraken):
         ("light", "ecran"): {"name": "Écran", "icon": "mdi:monitor", "schema": "json", "supported_color_modes": ["onoff"],
                              "command_topic": f"{BASE}/ecran/set", "state_topic": f"{BASE}/ecran"},
         ("light", "kraken_lcd"): {"name": "Écran Kraken", "icon": "mdi:monitor-small", "schema": "json",
-                                  "supported_color_modes": ["brightness"], "brightness": True,
+                                  "supported_color_modes": ["onoff"],
                                   "command_topic": f"{BASE}/kraken/set", "state_topic": f"{BASE}/kraken"},
     }
     for old in ("switch/{h}/ecran", "switch/{h}/tout"):  # anciennes entités (écran en interrupteur, bouton fusionné)
@@ -230,8 +196,7 @@ def publish_states(c):
                                          "brightness": s["brightness"],
                                          "color": dict(zip("rgb", s["color"]))}), retain=True)
     k = state["kraken"]
-    c.publish(f"{BASE}/kraken", json.dumps({"state": "ON" if k["on"] else "OFF", "color_mode": "brightness",
-                                            "brightness": k["brightness"]}), retain=True)
+    c.publish(f"{BASE}/kraken", json.dumps({"state": "ON" if k["on"] else "OFF", "color_mode": "onoff"}), retain=True)
 
 
 def on_message(c, _u, msg):
@@ -271,6 +236,7 @@ def main():
             state.update(json.load(f))
     except (OSError, ValueError):
         pass
+    state.pop("kraken_saved", None)  # ancien format (image et luminosité gardées avant CoolerDash)
     for _ in range(30):  # OpenRGB peut démarrer après la session
         if run(OPENRGB + ["--list-devices"], timeout=10)[0]:
             break
@@ -278,8 +244,8 @@ def main():
     time.sleep(5)  # laisse openrgb-color appliquer la couleur de démarrage, puis réapplique l'état choisi dans HA
     rgb_apply()
     has_kraken = kraken_ok()
-    if has_kraken:
-        kraken_sync()
+    if has_kraken:  # état choisi dans HA gardé d'un démarrage à l'autre (CoolerDash, lui, démarre toujours)
+        kraken_apply()
 
     c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, f"ha-pc-{HOST}")
     with open(PASSWORD_FILE) as f:
