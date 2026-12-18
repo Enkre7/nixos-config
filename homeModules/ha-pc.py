@@ -7,6 +7,7 @@ indisponibles quand le PC est éteint ou en veille (message de dernière volont�
 import glob
 import json
 import os
+import shutil
 import socket
 import subprocess
 import threading
@@ -131,12 +132,66 @@ def kraken_sync():
             state["kraken"]["brightness"] = max(1, round(b * 255 / 100))
 
 
+BLACK_PNG = os.path.expanduser("~/.local/state/ha-pc-noir.png")
+SAVED_IMG = os.path.expanduser("~/.local/state/ha-pc-kraken-image.png")
+
+
+def _black_png():
+    """Image noire 320x320 : luminosité 0 seule ne suffit pas, l'écran du Kraken se rallumait (18/12)."""
+    if not os.path.exists(BLACK_PNG):
+        import struct
+        import zlib
+        raw = b"".join(b"\x00" + b"\x00\x00\x00" * 320 for _ in range(320))
+
+        def chunk(t, d):
+            return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+        os.makedirs(os.path.dirname(BLACK_PNG), exist_ok=True)
+        with open(BLACK_PNG, "wb") as f:
+            f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 320, 320, 8, 2, 0, 0, 0))
+                    + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    return BLACK_PNG
+
+
+def cc_image(path, brightness, orientation):
+    """Mode image avec un fichier (envoi multipart, comme l'interface de CoolerControl)."""
+    import uuid
+    import urllib.request
+    with open(CC_TOKEN_FILE) as f:
+        token = f.read().strip()
+    b = uuid.uuid4().hex
+    parts = []
+    for k, v in (("mode", "image"), ("brightness", str(brightness)), ("orientation", str(orientation))):
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+    with open(path, "rb") as f:
+        data = f.read()
+    parts.append(f'--{b}\r\nContent-Disposition: form-data; name="images[]"; filename="image.png"\r\n'
+                 f"Content-Type: image/png\r\n\r\n".encode() + data + b"\r\n")
+    parts.append(f"--{b}--\r\n".encode())
+    req = urllib.request.Request(f"{CC}/devices/{KRAKEN}/settings/lcd/lcd/images", method="PUT", data=b"".join(parts),
+                                 headers={"Authorization": f"Bearer {token}",
+                                          "Content-Type": f"multipart/form-data; boundary={b}"})
+    urllib.request.urlopen(req, timeout=30).read()
+
+
 def kraken_apply():
     s = state["kraken"]
-    lcd = lcd_current()  # garde le mode (image, température...) et l'orientation choisis dans CoolerControl
-    lcd["brightness"] = round(s["brightness"] * 100 / 255) if s["on"] else 0
     try:
-        cc("PUT", f"/devices/{KRAKEN}/settings/lcd/lcd", lcd)
+        if not s["on"]:
+            cur = lcd_current()
+            if cur.get("brightness"):  # mémorise l'affichage en cours (mode, image, orientation) avant le noir
+                state["kraken_saved"] = cur
+                img = cur.get("image_file_processed")
+                if cur.get("mode") == "image" and img and os.path.exists(img):
+                    shutil.copyfile(img, SAVED_IMG)
+            cc_image(_black_png(), 0, cur.get("orientation", 0))
+            return True
+        lcd = dict(state.get("kraken_saved") or lcd_current())
+        lcd["brightness"] = max(1, round(s["brightness"] * 100 / 255))
+        if lcd.get("mode") == "image" and os.path.exists(SAVED_IMG):
+            cc_image(SAVED_IMG, lcd["brightness"], lcd.get("orientation", 0))
+        else:
+            lcd.pop("image_file_processed", None) if lcd.get("mode") != "image" else None
+            cc("PUT", f"/devices/{KRAKEN}/settings/lcd/lcd", lcd)
         return True
     except Exception as e:  # noqa: BLE001
         print("réglage LCD refusé :", e, flush=True)
