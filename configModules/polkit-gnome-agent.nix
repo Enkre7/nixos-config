@@ -4,7 +4,7 @@
   systemd.user.services.polkit-gnome-authentication-agent-1 = {
     description = "polkit-gnome-authentication-agent-1";
     wantedBy = [ "graphical-session.target" ];
-    wants = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];  # pas wants : redémarré après une déconnexion, il relançait toute la session (uwsm refusait ensuite la connexion)
     after = [ "graphical-session.target" ];
     serviceConfig = {
       Type = "simple";
