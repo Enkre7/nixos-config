@@ -15,5 +15,6 @@
     };
   };
 
-  environment.systemPackages = [ pkgs.polkit_gnome ];
+  # pas de polkit_gnome dans systemPackages : son .desktop d'autostart XDG faisait lancer un 2e agent par uwsm,
+  # et ce service-ci échouait (« An authentication agent already exists »)
 }
