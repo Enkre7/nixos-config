@@ -67,7 +67,22 @@ with lib;
   powerManagement = {
     enable = true;
     powertop.enable = true;
-    cpuFreqGovernor = mkIf (!config.isLaptop) "performance";
+    # amd-pstate-epp : « powersave » + EPP balance_performance = fréquence basse au repos,
+    # montée immédiate en charge (« performance » bloquait les cœurs vers 3,8 GHz en permanence)
+    cpuFreqGovernor = mkIf (!config.isLaptop) "powersave";
+  };
+
+  systemd.services.cpu-epp = mkIf (!config.isLaptop) {
+    description = "Préférence énergie/performance du CPU (amd-pstate-epp)";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "cpufreq.service" ];
+    serviceConfig.Type = "oneshot";
+    serviceConfig.RemainAfterExit = true;
+    script = ''
+      for f in /sys/devices/system/cpu/cpu*/cpufreq/energy_performance_preference; do
+        [ -w "$f" ] && echo balance_performance > "$f" || true
+      done
+    '';
   };
   
   # Sleep configuration
