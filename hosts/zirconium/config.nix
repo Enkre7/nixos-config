@@ -5,6 +5,7 @@
   # Core
     inputs.home-manager.nixosModules.default
     ./variables.nix
+    ./disko-ia.nix
     ../../configModules/nixos.nix
     ../../configModules/hardware.nix
     ../../configModules/users.nix
