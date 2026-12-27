@@ -81,10 +81,10 @@
   systemd.user.services.docker.serviceConfig.LimitMEMLOCK = "infinity";
 
   # Remote access (from promethium or the phone)
-  # - power-on: Wake-on-LAN magic packet on the 10 GbE card (BIOS: ErP off, "Resume by PCI-E device" on)
+  # - power-on: Wake-on-LAN magic packet on the onboard 2.5 GbE port, RTL8125B (BIOS: ErP off, "Resume by PCI-E device" on)
   # - Claude Code: session started at boot in tmux « claude » with Remote Control
   #   (claude.ai/code or the Claude app), in ~/claude-distant (trusted once), or over SSH: ssh zirconium -t tmux attach -t claude
-  networking.interfaces.enp4s0.wakeOnLan.enable = true;
+  networking.interfaces.enp42s0.wakeOnLan.enable = true;
   # - no sleep: a suspended machine is unreachable remotely (power-on is done from off by WoL)
   systemd.targets = {
     sleep.enable = false;
@@ -97,7 +97,7 @@
   users.users.${config.user}.linger = true;
   systemd.user.services.claude-remote = let
     # The user manager cannot wait for the system's network-online.target: claude started before
-    # enp4s0 had an address and Remote Control failed ("Session creation failed"). Wait for the API first.
+    # the network had an address and Remote Control failed ("Session creation failed"). Wait for the API first.
     claudeRemoteSession = pkgs.writeShellScript "claude-remote-session" ''
       export PATH=$HOME/.nix-profile/bin:/etc/profiles/per-user/$USER/bin:/run/wrappers/bin:/run/current-system/sw/bin:$PATH
       for _ in $(seq 120); do
