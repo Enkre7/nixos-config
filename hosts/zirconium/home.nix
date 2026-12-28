@@ -109,8 +109,8 @@
           echo "usage : ia [start|stop|restart|status|logs [service]|modele ...]"; exit 1 ;;
       esac
     '')
-    drawio
-    prusa-slicer
+    inputs.nixpkgs-epingle.legacyPackages.${pkgs.stdenv.hostPlatform.system}.drawio   # épinglé (flake.nix, 28/12)
+    inputs.nixpkgs-epingle.legacyPackages.${pkgs.stdenv.hostPlatform.system}.prusa-slicer   # épinglé (flake.nix, 28/12)
     r2modman
     portfolio
     gnome-calculator

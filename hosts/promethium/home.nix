@@ -90,8 +90,8 @@
   obsidian.scale = "1.6";
   programs.yt-dlp.enable = true;
   home.packages = with pkgs; [
-    prusa-slicer
-    drawio
+    inputs.nixpkgs-epingle.legacyPackages.${pkgs.stdenv.hostPlatform.system}.prusa-slicer   # épinglé (flake.nix, 28/12)
+    inputs.nixpkgs-epingle.legacyPackages.${pkgs.stdenv.hostPlatform.system}.drawio   # épinglé (flake.nix, 28/12)
     gnome-calculator
     portfolio
     plex-desktop

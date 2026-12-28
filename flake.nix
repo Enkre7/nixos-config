@@ -3,6 +3,9 @@
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    # 28/12/2026 : PrusaSlicer 2.9.8 (erreur C++ distance_to_squared) et draw.io (npm-lockfile-fix 0.1.1, métadonnées 0.1.0)
+    # ne compilent plus sur nixos-unstable 08188e7 : pris de la révision précédente (système du 09/12). À retirer une fois réparés.
+    nixpkgs-epingle.url = "github:nixos/nixpkgs/a349d4b3ce421fa2a68b233bf13609665ebf0884";
     hyprland = {
       url = "github:hyprwm/Hyprland";
       inputs.nixpkgs.follows = "nixpkgs";
