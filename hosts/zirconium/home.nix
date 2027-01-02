@@ -113,7 +113,6 @@
     inputs.nixpkgs-epingle.legacyPackages.${pkgs.stdenv.hostPlatform.system}.prusa-slicer   # épinglé (flake.nix, 28/12)
     r2modman
     portfolio
-    gnome-calculator
     #protonvpn-gui
   ];
 }

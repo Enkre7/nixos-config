@@ -187,12 +187,6 @@ in
     }
     
     window-rule {
-        match app-id="org.gnome.Calculator"
-        open-floating true
-        default-column-width { proportion 0.25; }
-    }
-    
-    window-rule {
         match app-id="gcr-prompter"
         open-floating true
     }

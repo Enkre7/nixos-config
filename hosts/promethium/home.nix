@@ -91,7 +91,6 @@
   home.packages = with pkgs; [
     inputs.nixpkgs-epingle.legacyPackages.${pkgs.stdenv.hostPlatform.system}.prusa-slicer   # épinglé (flake.nix, 28/12)
     inputs.nixpkgs-epingle.legacyPackages.${pkgs.stdenv.hostPlatform.system}.drawio   # épinglé (flake.nix, 28/12)
-    gnome-calculator
     portfolio
     plex-desktop
     #ffmpeg-full

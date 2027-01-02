@@ -258,7 +258,6 @@ in
         { match.title = "^(Suppression des cookies.*)$"; float = true; size = [ 490 154 ]; center = true; }
         { match.title = "^(Extension.*)$"; float = true; size = [ 1000 700 ]; center = true; }
         { match.class = "^(org\\.gnome\\.FileRoller)$"; float = true; size = [ 1000 700 ]; center = true; }
-        { match.class = "^(org\\.gnome\\.Calculator)$"; float = true; size = [ 360 616 ]; }
         { match.class = "^(gcr-prompter)$"; float = true; center = true; pin = true; }
         { match.class = "^(disk-monitor)$"; float = true; size = [ 1200 800 ]; center = true; }
         { match.class = "^(system-monitor)$"; float = true; size = [ 1200 800 ]; center = true; }
