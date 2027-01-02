@@ -128,6 +128,7 @@ in
       ];
       extensions.force = true;
       settings = {
+        "widget.use-xdg-desktop-portal.file-picker" = 1; # Luciole file picker
         # Open site pop-ups in new tabs instead of windows
         "browser.link.open_newwindow" = 3;
         "browser.link.open_newwindow.restriction" = 0;

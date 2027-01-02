@@ -246,7 +246,7 @@ in
         { match.class = "^(org\\.pulseaudio\\.pavucontrol)$"; float = true; size = [ 800 600 ]; center = true; }
         { match.class = "^(com\\.nextcloud\\.desktopclient\\.nextcloud)$"; float = true; size = [ 873 586 ]; center = true; }
         { match.class = "^(\\.blueman-manager-wrapped)$"; float = true; size = [ 700 500 ]; center = true; }
-        { match.class = "^(dev\\.noctalia\\.luciole)$"; float = true; size = [ 1000 700 ]; center = true; }
+        { match.class = "^(dev\\.noctalia\\.luciole(-chooser)?)$"; float = true; size = [ 1000 700 ]; center = true; }
         { match.class = "^(xdg-desktop-portal-gtk)$"; float = true; size = [ 1000 700 ]; center = true; }
         { match.class = "^(nm-connection-editor)$"; float = true; size = [ 800 600 ]; center = true; }
         { match.class = "^(nm-applet)$"; float = true; size = [ 400 300 ]; center = true; }
