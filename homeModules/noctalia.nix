@@ -59,7 +59,7 @@ let
   };
 
   monitorBar = topBarBase // {
-    end = [ "group:g1" "printers" "tray" "group:g3" "group:g2" "battery" "group:g4" ];
+    end = [ "group:g1" "tray" "group:g3" "group:g2" "battery" "group:g4" ];
     capsule_group = [ groupNotes groupNetwork groupVolume groupVpn ];
   };
 
@@ -76,7 +76,7 @@ let
     thickness = 68;
     widget_spacing = 6;
     start = [ ];
-    center = [ "clipboard" "screenshot" "ocr" "bar" "status" ];
+    center = [ "clipboard" "screenshot" "ocr" "bar" "status" "printers" ];
     end = [ ];
   };
 
@@ -687,6 +687,7 @@ in
         "davemhammer/obsidian".vault_path = "${config.nextcloudPath}/Obsidian";
         "noctalia/bitwarden".server_url = config.bitwardenURL;
         "yuuto/calculator".angle_unit = "deg";
+        "andrewdems/printers".show_when_idle = true;
       };
 
       shell = {
