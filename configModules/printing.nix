@@ -4,7 +4,20 @@
   # Printing
   services.printing = {
     enable = true;
-    drivers = with pkgs; [ brlaser gutenprint ];
+    drivers = with pkgs; [
+      gutenprint # Canon, Epson and many older models
+      foomatic-db-ppds # generic PCL/PostScript and many brands
+      brlaser # Brother lasers
+      ptouch-driver # Brother label printers
+      hplip # HP
+      foo2zjs # low-cost HP, Konica Minolta and Samsung lasers
+      splix # Samsung/Xerox SPL lasers
+      samsung-unified-linux-driver
+      epson-escpr
+      epson-escpr2
+      cnijfilter2 # Canon Pixma
+      postscript-lexmark
+    ];
     listenAddresses = [ "localhost:631" ];
     allowFrom = [ "localhost" ];
     browsing = false;
