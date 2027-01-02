@@ -4,7 +4,7 @@
   # Printing
   services.printing = {
     enable = true;
-    drivers = with pkgs; [ brgenml1cupswrapper gutenprint ];
+    drivers = with pkgs; [ brlaser gutenprint ];
     listenAddresses = [ "localhost:631" ];
     allowFrom = [ "localhost" ];
     browsing = false;
