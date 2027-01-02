@@ -60,7 +60,7 @@ let
     ${pkgs.networkmanagerapplet}/bin/nm-applet &
     ${pkgs.blueman}/bin/blueman-applet &
     ${pkgs.udiskie}/bin/udiskie &
-    ${lib.optionalString osConfig.programs.coolercontrol.enable "${pkgs.coolercontrol.coolercontrol-gui}/bin/coolercontrol &"}
+    ${lib.optionalString osConfig.programs.coolercontrol.enable "${pkgs.coolercontrol-gui}/bin/coolercontrol &"}
     ${lib.optionalString osConfig.services.hardware.openrgb.enable "${osConfig.services.hardware.openrgb.package}/bin/openrgb --client 127.0.0.1:${toString osConfig.services.hardware.openrgb.server.port} --nodetect --startminimized &"}
     ${lib.optionalString (hasHomePackage "vesktop") "${pkgs.vesktop}/bin/vesktop --start-minimized &"}
     ${lib.optionalString (hasHomePackage "protonvpn-gui") "${pkgs.protonvpn-gui}/bin/protonvpn-app &"}
