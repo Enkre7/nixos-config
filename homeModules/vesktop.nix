@@ -7,7 +7,7 @@ in
   home.packages = with pkgs; [ vesktop ];
 
   xdg.configFile."vesktop/settings/settings.json".text = builtins.toJSON {
-    autoUpdate = false;
+    autoUpdate = true;
     autoUpdateNotification = true;
     notifyAboutUpdates = true;
     useQuickCss = true;
