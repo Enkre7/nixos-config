@@ -59,7 +59,7 @@ let
   };
 
   monitorBar = topBarBase // {
-    end = [ "group:g1" "tray" "group:g3" "group:g2" "battery" "group:g4" ];
+    end = [ "group:g1" "printers" "tray" "group:g3" "group:g2" "battery" "group:g4" ];
     capsule_group = [ groupNotes groupNetwork groupVolume groupVpn ];
   };
 
@@ -677,6 +677,7 @@ in
           "noctalia/bitwarden"
           "3dprogramin/mullvad"
           "davemhammer/tailscale"
+          "andrewdems/printers"
         ];
       };
 
@@ -772,6 +773,7 @@ in
         network = { show_label = false; type = "network"; };
         notes.type = "noctalia/notes:notes";
         ocr.type = "fel/ocr:ocr";
+        printers.type = "andrewdems/printers:printer";
         session = { enabled = false; type = "session"; };
         spacer_2.type = "spacer";
         media_gap = { length = 12; type = "spacer"; };

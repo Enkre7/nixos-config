@@ -53,7 +53,6 @@
     ../../homeModules/onlyoffice.nix
     ../../homeModules/minecraft.nix
     #../../homeModules/lutris.nix
-    ../../homeModules/packettracer.nix
   ];
 
   programs.home-manager.enable = true; 
